@@ -1,0 +1,12 @@
+TEST: Arresto con richieste pendenti (SIGINT)
+[SERVER] arresto in corso: nessun nuovo accesso
+[WORKER] terminato
+[SERVER] mittente terminato (N richieste annullate)
+[SERVER] slot 0 disconnesso
+[SERVER] slot 1 disconnesso
+[SERVER] worker terminato
+[SERVER] risorse IPC rimosse, terminato
+Client: cmd=102 err=11 "Il server sta terminando"
+$ ipcs -q  -> nessuna coda
+Riavvio: ./karaoke_server -> in ascolto sulla porta 5050
+ESITO: OK
