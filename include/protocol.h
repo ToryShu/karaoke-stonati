@@ -17,6 +17,8 @@
 #define MAX_SCHEDULE        10  /* capienza scaletta (buffer limitato) */
 #define MAX_BIS_WAITING      3  /* limite di bis in attesa */
 #define DEBUT_STREAK_LIMIT   3  /* dopo 3 debutti di fila tocca a un bis */
+#define REQ_BUFFER_SIZE     8   /* capienza buffer richieste (server) */
+#define BUFFER_WAIT_SEC     2   /* attesa massima se il buffer e' pieno */
 
 /* ================= CHIAVI IPC ================= */
 #define IPC_PATH      "/tmp"
@@ -74,7 +76,8 @@ typedef enum {
     ERR_NO_SINGER,        /* nessun cantante in attesa         */
     ERR_NO_ACTIVE_SONG,   /* END_SONG senza brano in corso     */
     ERR_SHUTDOWN,         /* servizio in arresto               */
-    ERR_INTERNAL
+    ERR_INTERNAL,
+    ERR_BUSY
 } err_t;
 
 /* ================= RIEPILOGO IN MEMORIA CONDIVISA ================= */
@@ -106,14 +109,24 @@ typedef struct {
 } sock_msg_t;
 
 /* ================= MESSAGGIO NELLE CODE SYSV ================= */
-/* Coda richieste: mtype = MQ_TYPE_REQUEST
- * Coda risposte : mtype = slot + 1  (cosi' la risposta torna al client di origine) */
+/* Compatto di proposito: su macOS la coda ha pochi KB.
+ * Coda richieste: mtype = MQ_TYPE_REQUEST
+ * Coda risposte : mtype = slot + 1 (la risposta torna al client di origine)
+ * Il riepilogo (summary_t) NON viaggia nelle code: sta in memoria condivisa. */
 #define MQ_TYPE_REQUEST  1L
+#define MQ_TEXT_LEN      128
 
 typedef struct {
-    long       mtype;
-    int        slot;        /* indice del client nel server (0..MAX_CLIENTS-1) */
-    sock_msg_t msg;
+    long mtype;
+    int  slot;                  /* indice del client (0..MAX_CLIENTS-1) */
+    int  cmd;
+    int  role;
+    int  req_id;
+    int  err;
+    int  type;
+    char name[NAME_LEN];
+    char song[SONG_LEN];
+    char text[MQ_TEXT_LEN];
 } mq_msg_t;
 
 #define MQ_PAYLOAD_SIZE  (sizeof(mq_msg_t) - sizeof(long))

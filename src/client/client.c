@@ -65,13 +65,29 @@ int main(int argc, char **argv)
             print_rsp(&rsp);
             if (rsp.cmd == RSP_SHUTDOWN) break;
         }
+        
         if (p[0].revents & POLLIN) {
-            char line[128];
+            char line[256], word[16] = "", a[NAME_LEN] = "", b[SONG_LEN] = "";
             if (!fgets(line, sizeof(line), stdin)) break;
+            if (sscanf(line, "%15s %31s %63s", word, a, b) < 1) continue;
+
             memset(&m, 0, sizeof(m));
             m.role = role;
-            if (strncmp(line, "quit", 4) == 0) m.cmd = CMD_QUIT;
-            else                                m.cmd = CMD_STATUS;  /* comando di prova */
+            strncpy(m.name, a, NAME_LEN - 1);
+            strncpy(m.song, b, SONG_LEN - 1);
+
+            if      (!strcmp(word, "quit"))     m.cmd = CMD_QUIT;
+            else if (!strcmp(word, "debut"))    m.cmd = CMD_REG_DEBUT;
+            else if (!strcmp(word, "bis"))      m.cmd = CMD_REG_BIS;
+            else if (!strcmp(word, "next"))     m.cmd = CMD_NEXT_SINGER;
+            else if (!strcmp(word, "end"))      m.cmd = CMD_END_SONG;
+            else if (!strcmp(word, "status"))   m.cmd = CMD_STATUS;
+            else if (!strcmp(word, "withdraw")) m.cmd = CMD_WITHDRAW;
+            else if (!strcmp(word, "rules"))    m.cmd = CMD_CHECK_RULES;
+            else {
+                printf("Comandi: debut <nome> <brano> | bis <nome> <brano> | next | end | status | withdraw <nome> | rules | quit\n");
+                continue;
+            }
             send_msg(fd, &m);
         }
     }

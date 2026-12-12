@@ -1,0 +1,4 @@
+[CLIENT] cmd=100 err=0 testo="Benvenuto al karaoke"
+Scrivi 'quit' per uscire.
+[CLIENT] cmd=100 err=0 testo="[stub] ricevuto cmd=2 dal ruolo 1"
+[CLIENT] cmd=102 err=11 testo="Il server sta terminando"
