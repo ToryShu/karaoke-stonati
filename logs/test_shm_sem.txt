@@ -1,0 +1,44 @@
+cat > logs/test_shm_sem.txt << 'EOF'
+TEST: memoria condivisa e semaforo
+
+--- Server avviato, client ruolo 4 collegato ---
+$ ipcs -m
+Shared Memory:
+m  65536 0x4d0ece33 --rw------- viktoriasumlanskaa    staff
+
+$ ipcs -s
+Semaphores:
+s  65536 0x450ece33 --ra------- viktoriasumlanskaa    staff
+
+--- Client ruolo 4 ---
+status
+[CLIENT] cmd=100 err=0 testo="[stub] ricevuto cmd=6 dal ruolo 4"
+--- Riepilogo karaoke ---
+  in attesa: 0 debutti, 0 bis | fatti: 0 debutti, 0 bis
+  microfono libero
+  debutti consecutivi dall'ultimo bis: 0
+[CLIENT] cmd=102 err=11 testo="Il server sta terminando"
+
+--- Server (Ctrl+C) ---
+[SERVER] in ascolto sulla porta 5050 (max 5 client)
+[SERVER] worker avviato (pid 74149)
+[SERVER] slot 0 connesso, ruolo 4
+[WORKER] slot 0: cmd=6
+[SERVER] arresto in corso: nessun nuovo accesso
+[WORKER] terminato
+[SERVER] mittente terminato (0 richieste annullate)
+[SERVER] slot 0 disconnesso
+[SERVER] worker terminato
+[SERVER] risorse IPC rimosse, terminato
+
+--- Dopo l'arresto ---
+$ ipcs -m
+Shared Memory:
+(vuoto)
+
+$ ipcs -s
+Semaphores:
+(vuoto)
+
+ESITO: OK (memoria condivisa e semaforo creati all'avvio, riepilogo letto sotto semaforo e inviato al client, risorse rimosse all'arresto)
+EOF

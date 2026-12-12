@@ -18,6 +18,7 @@
 #include <sys/wait.h>
 #include "protocol.h"
 #include "net_util.h"
+#include "ipc_util.h"
 
 /* ---------- stato dei client ---------- */
 typedef struct {
@@ -234,6 +235,8 @@ static void *receiver_thread(void *arg)
         if (m.slot < 0 || m.slot >= MAX_CLIENTS) continue;
 
         from_mq(&m, &out);
+        if (out.cmd == RSP_OK)
+            ipc_summary_read(&out.summary);   /* copia dei dati sotto semaforo */
         pthread_mutex_lock(&clients_lock);
         if (clients[m.slot].active)
             send_to_slot(m.slot, &out);
@@ -398,6 +401,12 @@ int main(void)
     qreq = create_queue(PROJ_MQ_REQ);
     qrsp = create_queue(PROJ_MQ_RSP);
     if (qreq < 0 || qrsp < 0) return 1;
+    if (ipc_summary_create() < 0) {
+        msgctl(qreq, IPC_RMID, NULL);
+        msgctl(qrsp, IPC_RMID, NULL);
+        ipc_summary_destroy();
+        return 1;
+    }
 
     /* thread di servizio (ereditano i segnali bloccati) */
     block_signals();
@@ -501,7 +510,7 @@ int main(void)
 
     g_rx_stop = 1;
     pthread_join(receiver_tid, NULL);
-
+    ipc_summary_destroy();
     msgctl(qreq, IPC_RMID, NULL);
     msgctl(qrsp, IPC_RMID, NULL);
     log_msg("risorse IPC rimosse, terminato");

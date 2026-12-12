@@ -90,6 +90,21 @@ static void handle_reply(int role, const sock_msg_t *r)
     printf("[CLIENT] cmd=%d err=%d testo=\"%s\"\n", r->cmd, r->err, r->text);
 }
 
+static int want_summary = 0;
+
+static void print_summary(const summary_t *s)
+{
+    printf("--- Riepilogo karaoke ---\n");
+    printf("  in attesa: %d debutti, %d bis | fatti: %d debutti, %d bis\n",
+           s->debut_waiting, s->bis_waiting, s->debut_done, s->bis_done);
+    if (s->mic_busy)
+        printf("  sul palco: %s - %s (%s)\n", s->current_name, s->current_song,
+               s->current_type == TYPE_BIS ? "bis" : "debutto");
+    else
+        printf("  microfono libero\n");
+    printf("  debutti consecutivi dall'ultimo bis: %d\n", s->debut_streak);
+}
+
 /* ---------- main ---------- */
 int main(int argc, char **argv)
 {
@@ -145,7 +160,10 @@ int main(int argc, char **argv)
             int r = recv_msg(fd, &rsp);
             if (r != 1) { printf("[CLIENT] server disconnesso\n"); break; }
             handle_reply(role, &rsp);
-            if (rsp.cmd == RSP_SHUTDOWN) break;
+            if (want_summary && (rsp.cmd == RSP_OK || rsp.cmd == RSP_ERR)) {
+                if (rsp.cmd == RSP_OK) print_summary(&rsp.summary);
+                want_summary = 0;
+            }
         }
 
         if (p[0].revents & POLLIN) {
@@ -196,6 +214,8 @@ int main(int argc, char **argv)
                 printf("Comando non valido per questa postazione.\n");
                 continue;
             }
+            
+            if (m.cmd == CMD_STATUS || m.cmd == CMD_CHECK_RULES) want_summary = 1;
             send_msg(fd, &m);
         }
     }
