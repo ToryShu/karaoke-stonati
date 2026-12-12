@@ -10,7 +10,7 @@ karaoke_server: $(wildcard src/server/*.c) $(COMMON)
 karaoke_client: $(wildcard src/client/*.c) $(COMMON)
 	$(CC) $(CFLAGS) -o $@ $^
 
-karaoke_worker: $(wildcard src/worker/*.c)
+karaoke_worker: $(wildcard src/worker/*.c) $(COMMON)
 	$(CC) $(CFLAGS) -o $@ $^
 
 clean:

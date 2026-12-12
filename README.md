@@ -92,10 +92,11 @@ in attesa, il prossimo microfono va al bis (cosi' il bis ha un'attesa massima).
 Ordine di accettazione (FIFO) dentro ciascuna categoria. Un debutto concluso
 rende il cantante idoneo al bis.
 
-**Memoria condivisa e semaforo:** il worker aggiorna `summary_t` (vedi
-`protocol.h`) in memoria condivisa (`PROJ_SHM`), protetta da un semaforo
-(`PROJ_SEM`): wait prima di scrivere, post dopo. Il worker puo' crearli; vanno
-rimossi alla chiusura (SIGTERM/SIGINT). Il server lo fara' anche come rete di sicurezza.
+**Memoria condivisa e semaforo:** li crea e li rimuove il SERVER. Il worker li
+apre con `ipc_summary_open()` (src/common/ipc_util.c) e scrive cosi':
+`ipc_summary_lock(); summary_t *s = ipc_summary_ptr(); ...; ipc_summary_unlock();`
+Il server aggiunge una copia di `summary_t` a ogni risposta RSP_OK, quindi il
+worker deve solo tenere aggiornato il riepilogo. Il client stampa il riepilogo dopo `status` e `rules`.
 
 **Segnali:** il worker riceve SIGTERM dal server in chiusura: uscire dal
 `msgrcv` (EINTR), rimuovere shm e semaforo, terminare.
@@ -108,13 +109,6 @@ ruolo e la gestione della risposta. Da fare:
 - Client 4 (presentatore): mostrare cantante corrente e scaletta (stampare
   `summary` ricevuto), `withdraw <nome>`.
 - Client 5 (tabellone): `rules`, stampare l'esito della verifica turni.
-
-## Cosa resta alla Parte 1 (Viktoria)
-
-- Su `CMD_STATUS` / `CMD_CHECK_RULES` il server leggera' `summary_t` dalla
-  memoria condivisa (sotto semaforo) e lo mettera' in `sock_msg_t.summary`.
-- Rimozione di shm/semaforo nell'arresto del server.
-- Log dei test: buffer pieno e arresto con richieste pendenti.
 
 ## Politiche di servizio (riassunto)
 
