@@ -1,0 +1,11 @@
+TEST: Collegamenti (max 5 client)
+[SERVER] in ascolto sulla porta 5050 (max 5 client)
+[SERVER] slot 0 connesso, ruolo 1
+[SERVER] slot 1 connesso, ruolo 2
+[SERVER] slot 2 connesso, ruolo 3
+[SERVER] slot 3 connesso, ruolo 4
+[SERVER] slot 4 connesso, ruolo 5
+[SERVER] connessione rifiutata: server pieno
+[SERVER] slot 0 disconnesso
+[SERVER] slot 0 connesso, ruolo 1
+ESITO: OK (sesto client rifiutato con err=1, posto liberato e riassegnato)

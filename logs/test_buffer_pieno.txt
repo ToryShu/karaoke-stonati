@@ -1,0 +1,8 @@
+TEST: Buffer pieno (server avviato con STUB_DELAY=3)
+Client ruolo 1, 30 richieste "debut Mario Volare" inviate di seguito
+[CLIENT] cmd=100 err=0 testo="[stub] ricevuto cmd=2 dal ruolo 1"
+[CLIENT] cmd=100 err=0 testo="[stub] ricevuto cmd=2 dal ruolo 1"
+[CLIENT] cmd=101 err=13 testo="Buffer pieno: riprova tra poco"
+[CLIENT] cmd=101 err=13 testo="Buffer pieno: riprova tra poco"
+...
+ESITO: OK (alcune richieste accettate, le altre rifiutate con ERR_BUSY dopo 2 s)

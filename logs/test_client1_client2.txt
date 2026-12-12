@@ -1,0 +1,13 @@
+TEST: Client 1 (debuttanti)
+debut Mario Volare   -> RICEVUTA #1: Mario - Volare
+debut Mario Volare   -> duplicato: 'Mario' ha gia' una richiesta attiva
+debut Luca Azzurro   -> RICEVUTA #2: Luca - Azzurro
+status               -> #1 Mario [accettata], #2 Luca [accettata]
+
+TEST: Client 2 (bis)
+bis Gino Nel         -> RICEVUTA #3
+bis Gino Blu         -> duplicato
+bis Anna Ciao        -> RICEVUTA #4
+bis Piero Luna       -> RICEVUTA #5
+bis Sara Mare        -> limite di attesa raggiunto (3 bis)
+ESITO: OK

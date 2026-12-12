@@ -1,0 +1,6 @@
+*.o
+bin/
+karaoke_server
+karaoke_client
+karaoke_worker
+*.dSYM/
