@@ -1,0 +1,1 @@
+pbpaste > logs/test_client1_client2.txt

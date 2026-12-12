@@ -31,6 +31,8 @@ static client_t        clients[MAX_CLIENTS];
 static pthread_mutex_t clients_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t  clients_cv   = PTHREAD_COND_INITIALIZER;
 static int             active_count = 0;
+static int             next_req_id  = 1;
+static pthread_mutex_t req_id_lock  = PTHREAD_MUTEX_INITIALIZER;
 
 static volatile sig_atomic_t g_stop = 0;
 static volatile sig_atomic_t g_rx_stop = 0;
@@ -316,11 +318,25 @@ static void *client_thread(void *arg)
             mq_msg_t q;
             to_mq(slot, &m, &q);
             q.role = clients[slot].role;    /* il ruolo e' quello dell'HELLO */
+
+            if (m.cmd == CMD_REG_DEBUT || m.cmd == CMD_REG_BIS) {
+                pthread_mutex_lock(&req_id_lock);
+                q.req_id = next_req_id++;   /* numero di ricevuta */
+                pthread_mutex_unlock(&req_id_lock);
+            }
+
             int rc = buffer_put(&q);
-            if (rc == -1)
-                reply_err(slot, ERR_BUSY, "Buffer pieno: riprova tra poco");
-            else if (rc == -2)
-                reply_err(slot, ERR_SHUTDOWN, "Servizio in arresto");
+            if (rc != 0) {
+                /* risposta d'errore che porta con se' nome e ricevuta */
+                make_reply(&rsp, RSP_ERR,
+                           rc == -1 ? ERR_BUSY : ERR_SHUTDOWN,
+                           rc == -1 ? "Buffer pieno: riprova tra poco"
+                                    : "Servizio in arresto");
+                rsp.req_id = q.req_id;
+                strncpy(rsp.name, q.name, NAME_LEN - 1);
+                strncpy(rsp.song, q.song, SONG_LEN - 1);
+                send_to_slot(slot, &rsp);
+            }
             /* se rc == 0 la risposta arrivera' dal worker */
             break;
         }
