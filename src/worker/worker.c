@@ -37,6 +37,8 @@ static int debut_done = 0;
 static int bis_done = 0;
 static int debut_streak = 0;
 static int history[HISTORY_LEN];
+/* Numero di bis in attesa quando il turno e' stato assegnato. */
+static int history_bis_waiting[HISTORY_LEN];
 static int history_count = 0;
 static debuted_node_t *debuted_names = NULL;
 static int qreq = -1, qrsp = -1;
@@ -77,13 +79,18 @@ static int name_is_pending_or_singing(const char *name)
     return 0;
 }
 
-static void history_add(int type)
+static void history_add(int type, int bis_waiting_at_turn)
 {
     if (history_count < HISTORY_LEN) {
-        history[history_count++] = type;
+        history[history_count] = type;
+        history_bis_waiting[history_count] = bis_waiting_at_turn;
+        ++history_count;
     } else {
         memmove(history, history + 1, sizeof(history[0]) * (HISTORY_LEN - 1));
+        memmove(history_bis_waiting, history_bis_waiting + 1,
+                sizeof(history_bis_waiting[0]) * (HISTORY_LEN - 1));
         history[HISTORY_LEN - 1] = type;
+        history_bis_waiting[HISTORY_LEN - 1] = bis_waiting_at_turn;
     }
 }
 
@@ -233,6 +240,7 @@ static void handle_request(const mq_msg_t *m)
         if (mic_busy) { reply_error(m, ERR_MIC_BUSY, "Microfono gia' occupato"); break; }
         int type = choose_next();
         if (type < 0) { reply_error(m, ERR_NO_SINGER, "Nessun cantante in attesa"); break; }
+        int bis_waiting_at_turn = bis_count;
         if (type == TYPE_DEBUT) {
             current = debut_queue[0];
             current.type = TYPE_DEBUT;
@@ -245,7 +253,7 @@ static void handle_request(const mq_msg_t *m)
             debut_streak = 0;
         }
         mic_busy = 1;
-        history_add(type);
+        history_add(type, bis_waiting_at_turn);
         publish_summary();
         snprintf(text, sizeof(text), "Sul palco: %s - %s (%s)", current.name, current.song,
                  type == TYPE_BIS ? "bis" : "debutto");
@@ -311,19 +319,19 @@ static void handle_request(const mq_msg_t *m)
         int streak = 0, valid = 1;
         for (int i = 0; i < history_count; ++i) {
             if (history[i] == TYPE_DEBUT) {
+                /* Se un bis era gia' in attesa, dopo il limite non si
+                   poteva assegnare un altro debutto. */
+                if (streak >= DEBUT_STREAK_LIMIT && history_bis_waiting[i] > 0)
+                    valid = 0;
                 ++streak;
             } else if (history[i] == TYPE_BIS) {
-                /* Lo storico contiene i tipi assegnati, non lo stato della
-                   coda in ogni istante: la verifica puo' controllare i bis
-                   effettivamente assegnati dopo una sequenza di debutti. */
-                if (streak > DEBUT_STREAK_LIMIT) valid = 0;
                 streak = 0;
             }
         }
         if (valid)
             snprintf(text, sizeof(text), "Storico coerente: %d turni verificati", history_count);
         else
-            snprintf(text, sizeof(text), "VIOLAZIONE: un bis e' arrivato dopo oltre %d debutti", DEBUT_STREAK_LIMIT);
+            snprintf(text, sizeof(text), "VIOLAZIONE: un debutto ha superato il limite di %d con bis in attesa", DEBUT_STREAK_LIMIT);
         publish_summary();
         reply_ok(m, text);
         break;
